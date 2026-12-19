@@ -2,21 +2,23 @@
 
 ### Your Personal AI Wardrobe & Outfit Maker
 
-StyleSync is a modern, open-source wardrobe management and outfit recommendation application. Organize your clothing collection, discover outfit combinations, and make everyday styling easier.
+🔗 **Live Demo:** https://alennjosephh-bit.github.io/ai-wardrobe-outfit-maker/
 
-Built using vanilla HTML, CSS, and JavaScript. No backend, frameworks, or API keys required.
+StyleSync is a modern, open-source wardrobe management and outfit recommendation app. Organize your clothing collection, discover outfit combinations, and make everyday styling easier.
+
+Built with vanilla HTML, CSS, and JavaScript. No backend, frameworks, or API keys required.
 
 ## ✨ Features
 
 - **Digital Wardrobe:** Add and manage clothing items.
 - **Outfit Generator:** Generate outfit combinations from your collection.
-- **Occasion Selection:** Casual, formal, party, and sports occasions.
+- **Occasion Selection:** Casual, formal, party, and sports.
 - **Color Coordination:** Combinations are scored using clothing colours.
 - **Style Preferences:** Minimal, bold, balanced, or comfort-first.
 - **Search and Filters:** Find clothes by name, colour, and category.
 - **Wardrobe Statistics:** View your collection at a glance.
 - **Local Storage:** Your wardrobe is saved in your browser.
-- **Responsive Design:** Desktop, tablet, and mobile support.
+- **Responsive Design:** Works on desktop, tablet, and mobile.
 - **Privacy Friendly:** No account or external database required.
 
 ## 🛠️ Technologies
@@ -36,8 +38,8 @@ Built using vanilla HTML, CSS, and JavaScript. No backend, frameworks, or API ke
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/stylesync.git
-   cd stylesync
+   git clone https://github.com/alennjosephh-bit/ai-wardrobe-outfit-maker.git
+   cd ai-wardrobe-outfit-maker
    ```
 
 2. Open `index.html` in a browser, or use the VS Code Live Server extension.
@@ -47,13 +49,13 @@ Built using vanilla HTML, CSS, and JavaScript. No backend, frameworks, or API ke
 1. Push the project to a GitHub repository.
 2. Open **Settings → Pages**.
 3. Under **Build and deployment**, select **Deploy from a branch**.
-4. Select the `main` branch and `/ (root)` folder.
-5. Save. GitHub will provide your published site URL.
+4. Select the `main` branch and the `/ (root)` folder, then save.
+5. GitHub will give you the published site URL.
 
 ## 📁 Project Structure
 
 ```text
-stylesync/
+ai-wardrobe-outfit-maker/
 ├── index.html
 ├── style.css
 ├── script.js
@@ -62,23 +64,23 @@ stylesync/
 └── .gitignore
 ```
 
-## 🔒 Privacy
-
-Wardrobe information is stored in the browser's LocalStorage. No account or server is used. Clearing browser storage or switching browsers/devices can make the saved wardrobe unavailable, so export/backup functionality is a useful future enhancement.
-
-Images are loaded from the URLs supplied by the user. Those image hosts may receive normal browser requests.
-
 ## 🧠 Recommendation Engine
 
-The current outfit generator is a lightweight **rule-based recommendation engine**, not a machine-learning model or external AI service. It considers:
+The outfit generator is a lightweight **rule-based recommendation engine**, not a machine-learning model or an external AI service. It considers:
 
-- Clothing categories.
-- Occasion compatibility.
-- Colour coordination.
-- Selected styling preference.
-- Available wardrobe items.
+- Clothing categories
+- Occasion compatibility
+- Colour coordination
+- Selected style preference
+- Available wardrobe items
 
-It evaluates candidate combinations and selects a high-scoring look.
+It evaluates candidate combinations and picks a high-scoring look.
+
+## 🔒 Privacy
+
+Wardrobe data is stored in your browser's LocalStorage. No account or server is used. Clearing browser storage or switching browsers or devices makes the saved wardrobe unavailable, so export/backup is a planned feature.
+
+Images are loaded from URLs you provide, so those image hosts may receive normal browser requests.
 
 ## 🤝 Contributing
 
@@ -93,21 +95,28 @@ Contributions are welcome!
 
 ## 🗺️ Roadmap
 
-- [ ] Direct clothing image upload.
-- [ ] Export and import wardrobe backups.
-- [ ] Weather-based outfit suggestions.
-- [ ] Outfit calendar and planning.
-- [ ] Favourite outfit collections.
-- [ ] Drag-and-drop outfit builder.
-- [ ] Optional AI-powered recommendations.
-- [ ] Progressive Web App support.
+- [ ] Direct clothing image upload
+- [ ] Export and import wardrobe backups
+- [ ] Weather-based outfit suggestions
+- [ ] Outfit calendar and planning
+- [ ] Favourite outfit collections
+- [ ] Drag-and-drop outfit builder
+- [ ] Optional AI-powered recommendations
+- [ ] Progressive Web App support
+
+## 🤖 AI Disclosure
+
+Parts of this project were written with AI assistance and reviewed by the author.
 
 ## 📄 License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
+## 👤 Author
+
+**Alen Joseph**
+GitHub: [@alennjosephh-bit](https://github.com/alennjosephh-bit)
+
 ---
 
-Made with ❤️ for people who love fashion.
-
-**StyleSync — Wear your creativity.**
+**StyleSync: Wear your creativity.**
