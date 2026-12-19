@@ -1,106 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101114">
-  <meta name="description" content="StyleSync - Your personal digital wardrobe and outfit planner.">
-  <title>StyleSync — AI Wardrobe</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StyleSync | Wardrobe & Outfit Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#"><span class="brand-icon">S</span><span>style<span class="brand-light">sync.</span></span></a>
-    <div class="nav-label">MENU</div>
-    <nav>
-      <button class="nav-item active" data-page="dashboard">⌂ <span>Dashboard</span></button>
-      <button class="nav-item" data-page="wardrobe">▦ <span>My Wardrobe</span></button>
-      <button class="nav-item" data-page="generator">✳ <span>Outfit Studio</span></button>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="tip-box"><span>✦ Style tip</span><p>Great style starts with knowing what you already own.</p></div>
-      <div class="profile"><div class="avatar">S</div><div><strong>My Closet</strong><small>Personal wardrobe</small></div></div>
-    </div>
-  </aside>
+<header><h1>StyleSync 👕✨</h1><p>Your personal wardrobe and outfit maker</p></header>
+<main>
+<section class="card"><h2>Add clothing</h2>
+<form id="addForm">
+<input id="name" placeholder="Name, e.g. White linen shirt" maxlength="40" required>
+<div class="row"><select id="cat"></select><select id="color"></select></div>
+<div id="occs" class="chips"></div>
+<label class="btn alt">📷 Add photo <input id="photo" type="file" accept="image/*" hidden></label>
+<button class="btn">Add to wardrobe</button>
+</form></section>
 
-  <main class="main">
-    <header class="topbar">
-      <button class="mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
-      <div class="breadcrumb">YOUR SPACE / <span id="currentPage">DASHBOARD</span></div>
-      <div class="top-actions"><span class="status-dot"></span><span class="online-label">Your wardrobe is saved locally</span></div>
-    </header>
+<section class="card"><h2>Outfit maker</h2>
+<div class="row"><select id="occ"></select><select id="style"></select></div>
+<button class="btn" id="gen">Make an outfit</button>
+<div id="outfit" class="grid"></div>
+<p id="msg" class="note"></p>
+<button class="btn alt" id="fav" hidden>♥ Save this outfit</button></section>
 
-    <section class="page active-page" id="dashboard">
-      <div class="hero">
-        <div>
-          <span class="eyebrow">YOUR PERSONAL STYLE ASSISTANT</span>
-          <h1>Dress like <em>yourself.</em></h1>
-          <p>Your wardrobe, your creativity. Discover new combinations from clothes you already own.</p>
-          <button class="primary-btn" data-go="generator">Create an outfit <span>↗</span></button>
-        </div>
-        <div class="hero-art" aria-hidden="true"><div class="hero-circle"></div><div class="hero-card hero-card-one">✦<br>STYLE</div><div class="hero-card hero-card-two">YOUR<br>WARDROBE.</div><span class="hero-star">✳</span></div>
-      </div>
+<section class="card"><h2>Buy next</h2><div id="tips" class="note"></div></section>
+<section class="card"><h2>Favourite outfits</h2><div id="favs"></div></section>
 
-      <div class="section-heading"><div><span class="eyebrow">OVERVIEW</span><h2>Your wardrobe at a glance</h2></div><button class="text-btn" data-go="wardrobe">View wardrobe →</button></div>
-      <div class="stats-grid">
-        <article class="stat-card"><span class="stat-icon">▦</span><span class="stat-label">Total pieces</span><strong id="totalCount">0</strong><small>Items in your collection</small></article>
-        <article class="stat-card"><span class="stat-icon">◈</span><span class="stat-label">Tops</span><strong id="topCount">0</strong><small>Shirts, tees and more</small></article>
-        <article class="stat-card"><span class="stat-icon">◉</span><span class="stat-label">Bottoms</span><strong id="bottomCount">0</strong><small>Pants and trousers</small></article>
-        <article class="stat-card"><span class="stat-icon">✧</span><span class="stat-label">Outfit ideas</span><strong id="outfitCount">0</strong><small>Generated combinations</small></article>
-      </div>
-
-      <div class="section-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h2>Recently added</h2></div><button class="text-btn" data-go="wardrobe">Explore all →</button></div>
-      <div class="item-grid" id="recentItems"><div class="empty-state">Your wardrobe is waiting for its first piece. Add some clothes to get started.</div></div>
-    </section>
-
-    <section class="page" id="wardrobe">
-      <div class="page-heading"><div><span class="eyebrow">YOUR COLLECTION</span><h1>My wardrobe<span class="accent">.</span></h1><p>Everything you own, beautifully organized.</p></div><button class="primary-btn" id="openAdd">＋ Add clothing</button></div>
-      <div class="wardrobe-tools"><input type="search" id="searchInput" placeholder="⌕ Search your wardrobe..." aria-label="Search wardrobe"><select id="categoryFilter" aria-label="Filter category"><option value="all">All categories</option><option value="Top">Tops</option><option value="Bottom">Bottoms</option><option value="Shoes">Shoes</option><option value="Outerwear">Outerwear</option><option value="Accessory">Accessories</option></select></div>
-      <div class="item-grid" id="wardrobeItems"></div>
-    </section>
-
-    <section class="page" id="generator">
-      <div class="page-heading"><div><span class="eyebrow">YOUR PERSONAL STYLIST</span><h1>Outfit studio<span class="accent">.</span></h1><p>Let your wardrobe inspire your next look.</p></div></div>
-      <div class="generator-layout">
-        <div class="generator-controls">
-          <h3>Build your look</h3>
-          <label for="occasion">What's the occasion?</label>
-          <select id="occasion"><option value="Casual">Everyday casual</option><option value="Formal">Formal / Office</option><option value="Party">Party / Night out</option><option value="Sport">Sports / Active</option><option value="Any">Surprise me</option></select>
-          <label for="styleMood">Your mood</label>
-          <select id="styleMood"><option value="Balanced">Balanced</option><option value="Minimal">Minimal</option><option value="Bold">Bold</option><option value="Comfort">Comfort first</option></select>
-          <button class="primary-btn full-btn" id="generateBtn">✳ Generate my outfit</button>
-          <p class="helper">Combinations are generated using your saved wardrobe.</p>
-        </div>
-        <div class="outfit-result">
-          <div class="result-header"><div><span class="eyebrow">YOUR NEXT LOOK</span><h2 id="outfitTitle">Ready when you are.</h2></div><span class="result-badge">STYLE PICK</span></div>
-          <div class="outfit-items" id="outfitItems"><div class="empty-state">Your next outfit will appear here. Choose your preferences and generate a look.</div></div>
-          <p id="outfitDescription" class="outfit-description"></p>
-          <button class="secondary-btn hidden" id="regenerateBtn">↻ Try another combination</button>
-        </div>
-      </div>
-    </section>
-    <footer>STYLESYNC © 2026 · MADE FOR EVERYDAY STYLE</footer>
-  </main>
-
-  <div class="modal-overlay hidden" id="addModal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-heading"><div><span class="eyebrow">EXPAND YOUR COLLECTION</span><h2 id="modalTitle">Add a clothing item</h2></div><button class="close-btn" id="closeModal" aria-label="Close">×</button></div>
-      <form id="itemForm">
-        <label for="itemName">Item name</label><input id="itemName" type="text" placeholder="e.g. White Oxford Shirt" required maxlength="60">
-        <div class="form-row">
-          <div><label for="itemCategory">Category</label><select id="itemCategory"><option value="Top">Top</option><option value="Bottom">Bottom</option><option value="Shoes">Shoes</option><option value="Outerwear">Outerwear</option><option value="Accessory">Accessory</option></select></div>
-          <div><label for="itemColor">Main colour</label><select id="itemColor"><option>Black</option><option>White</option><option>Grey</option><option>Beige</option><option>Brown</option><option>Navy</option><option>Blue</option><option>Green</option><option>Red</option><option>Pink</option><option>Yellow</option><option>Purple</option><option>Orange</option><option>Multicolor</option></select></div>
-        </div>
-        <label for="itemOccasion">Suitable for</label><select id="itemOccasion"><option value="Any">Any occasion</option><option value="Casual">Casual</option><option value="Formal">Formal</option><option value="Party">Party</option><option value="Sport">Sports</option></select>
-        <label for="itemImage">Image URL (optional)</label><input id="itemImage" type="url" placeholder="https://example.com/image.jpg">
-        <button class="primary-btn full-btn" type="submit">Save to my wardrobe ↗</button>
-      </form>
-    </div>
-  </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js"></script>
+<section class="card"><h2>My wardrobe</h2>
+<p id="stats" class="note"></p>
+<div class="row"><input id="q" placeholder="Search by name or colour"><select id="fc"></select></div>
+<div id="grid" class="grid"></div>
+<div class="row"><button class="btn alt" id="exp">Export backup</button>
+<label class="btn alt">Import backup <input id="imp" type="file" accept=".json" hidden></label></div>
+</section>
+</main>
+<footer>Everything is saved privately in your browser. Export a backup now and then.</footer>
+<script src="script.js"></script>
 </body>
 </html>
