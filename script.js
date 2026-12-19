@@ -1,93 +1,275 @@
-const CATS=["Top","Bottom","Shoes","Outerwear"],OCC=["Casual","Formal","Party","Sports"],STY=["Balanced","Minimal","Bold","Comfort"];
-// name:[hex, hue, isNeutral]
-const COL={Black:["#222",0,1],White:["#fafafa",0,1],Grey:["#9aa0a6",0,1],Beige:["#e0cfae",0,1],Navy:["#1f2d5a",0,1],Brown:["#8a5a3c",25,1],Red:["#d64550",0,0],Orange:["#f08a3c",30,0],Yellow:["#f2cf4a",55,0],Green:["#4caf7a",140,0],Blue:["#4a86d8",215,0],Purple:["#8e6fd0",275,0],Pink:["#f2a0c0",335,0]};
-const $=id=>document.getElementById(id),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let S={items:[],favs:[]},cur=null;
+"use strict";
 
-// ---- Storage: IndexedDB (holds far more than localStorage) ----
-const db=new Promise((ok,no)=>{try{const r=indexedDB.open("stylesync",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
-const load=async()=>{try{const d=await db;return await new Promise(ok=>{const r=d.transaction("s").objectStore("s").get("state");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()})}catch(e){}};
-const save=async()=>{try{(await db).transaction("s","readwrite").objectStore("s").put(S,"state")}catch(e){$("msg").textContent="Could not save in this browser."}};
+const STORAGE_KEY = "stylesync_wardrobe_v1";
+const OUTFIT_KEY = "stylesync_outfits_v1";
+let wardrobe = loadWardrobe();
+let outfitCount = Number(localStorage.getItem(OUTFIT_KEY)) || 0;
+let toastTimer;
 
-// ---- Photo: resize to 400px so storage stays small ----
-const shrink=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,400/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.75))};i.onerror=()=>ok("");i.src=r.result};r.onerror=()=>ok("");r.readAsDataURL(f)});
+function loadWardrobe() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch { return []; }
+}
 
-// ---- Colour matching: neutrals go with all; others need analogous or complementary hues ----
-const pair=(a,b)=>{const x=COL[a],y=COL[b];if(x[2]||y[2])return 3;if(a==b)return 2;const d=Math.abs(x[1]-y[1]),e=Math.min(d,360-d);return e<=40||e>=150?3:0};
-
-// ---- Outfit generator ----
-function make(){
-  const o=$("occ").value,st=$("style").value,by=c=>S.items.filter(i=>i.cat==c);
-  const T=by("Top"),B=by("Bottom"),F=by("Shoes"),O=by("Outerwear");
-  if(!T.length||!B.length||!F.length)return null;
-  const fit=i=>i.occ.includes(o)?2:0;
-  const sty=i=>st=="Minimal"?(COL[i.color][2]?1:-1):st=="Bold"?(COL[i.color][2]?-1:1):st=="Comfort"?(i.occ.includes("Casual")||i.occ.includes("Sports")?1:-1):0;
-  const all=[];
-  for(const t of T)for(const b of B)for(const f of F){
-    const s=[t,b,f].reduce((a,i)=>a+fit(i)+sty(i),0)+pair(t.color,b.color)+pair(b.color,f.color)+pair(t.color,f.color)+Math.random()*2;
-    all.push([s,[t,b,f]]);
+function saveWardrobe() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobe));
+    renderAll();
+  } catch {
+    showToast("Browser storage is full. Remove an item and try again.");
   }
-  all.sort((x,y)=>y[0]-x[0]);
-  const p=all[Math.floor(Math.random()*Math.min(3,all.length))][1].slice();
-  const j=O.filter(i=>i.occ.includes(o)&&pair(i.color,p[0].color)>0&&pair(i.color,p[1].color)>0);
-  if(j.length&&o!="Sports")p.push(j[Math.floor(Math.random()*j.length)]);
-  return p;
 }
 
-// ---- Buy-next tips: which colour pairs best with what you own ----
-function tips(){
-  if(!S.items.length)return"Add a few items and get ideas for what to buy next.";
-  const n=c=>S.items.filter(i=>i.cat==c).length,cat=[...CATS].sort((a,b)=>n(a)-n(b))[0];
-  const owned=new Set(S.items.filter(i=>i.cat==cat).map(i=>i.color));
-  const r=Object.keys(COL).filter(c=>!owned.has(c)).map(c=>[S.items.filter(i=>i.cat!=cat&&pair(c,i.color)==3).length,c]).sort((a,b)=>b[0]-a[0]).slice(0,3);
-  const tot=S.items.filter(i=>i.cat!=cat).length;
-  return`You have the fewest <b>${cat.toLowerCase()}</b> items. Try:<br>`+r.map(([k,c])=>`• ${c} ${cat.toLowerCase()}: matches ${k} of ${tot} other items`).join("<br>");
+function saveOutfitCount() {
+  localStorage.setItem(OUTFIT_KEY, String(outfitCount));
+  $("outfitCount").textContent = outfitCount;
 }
 
-// ---- Drawing ----
-const card=(i,del)=>`<div class="item">${/^data:image\//.test(i.img)?`<img src="${i.img}" alt="">`:`<span class="sw" style="background:${COL[i.color][0]}"></span>`}<b>${esc(i.name)}</b><small>${i.cat}, ${i.color}</small>${del?`<button data-d="${i.id}">Delete</button>`:""}</div>`;
-function draw(){
-  const q=$("q").value.toLowerCase(),fc=$("fc").value;
-  const list=S.items.filter(i=>(!fc||i.cat==fc)&&(i.name.toLowerCase().includes(q)||i.color.toLowerCase().includes(q)));
-  $("grid").innerHTML=list.map(i=>card(i,1)).join("")||'<p class="note">Nothing here yet. Add your first item above.</p>';
-  $("stats").textContent=S.items.length+" items: "+CATS.map(c=>S.items.filter(i=>i.cat==c).length+" "+c.toLowerCase()).join(", ");
-  $("tips").innerHTML=tips();
-  const f=S.favs.map(o=>[o,o.ids.map(id=>S.items.find(i=>i.id==id)).filter(Boolean)]).filter(x=>x[1].length);
-  $("favs").innerHTML=f.map(([o,its])=>`<div class="fav"><div class="grid">${its.map(i=>card(i)).join("")}</div><button data-f="${o.fid}">Remove</button></div>`).join("")||'<p class="note">Saved outfits show up here.</p>';
+const $ = id => document.getElementById(id);
+
+function safeImageURL(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch { return ""; }
 }
 
-// ---- Events ----
-$("addForm").onsubmit=async e=>{
-  e.preventDefault();const f=$("photo").files[0];
-  const occ=[...document.querySelectorAll("#occs input:checked")].map(x=>x.value);if(!occ.length)occ.push("Casual");
-  S.items.push({id:uid(),name:$("name").value.trim(),cat:$("cat").value,color:$("color").value,occ,img:f?await shrink(f):""});
-  e.target.reset();await save();draw();
-};
-$("gen").onclick=()=>{
-  cur=make();$("fav").hidden=!cur;
-  $("outfit").innerHTML=cur?cur.map(i=>card(i)).join(""):"";
-  $("msg").textContent=cur?"":"Add at least one top, one bottom and one pair of shoes first.";
-};
-$("fav").onclick=async()=>{if(!cur)return;S.favs.push({fid:uid(),ids:cur.map(i=>i.id)});await save();draw()};
-$("grid").onclick=async e=>{const id=e.target.dataset.d;if(!id)return;S.items=S.items.filter(i=>i.id!=id);S.favs=S.favs.filter(o=>!o.ids.includes(id));await save();draw()};
-$("favs").onclick=async e=>{const id=e.target.dataset.f;if(!id)return;S.favs=S.favs.filter(o=>o.fid!=id);await save();draw()};
-$("q").oninput=$("fc").onchange=draw;
-$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="stylesync-backup.json";a.click()};
-$("imp").onchange=async e=>{
-  try{
-    const d=JSON.parse(await e.target.files[0].text());
-    const items=(d.items||[]).filter(i=>i&&CATS.includes(i.cat)&&COL[i.color]&&i.name).map(i=>({id:String(i.id||uid()),name:String(i.name).slice(0,40),cat:i.cat,color:i.color,occ:(i.occ||[]).filter(o=>OCC.includes(o)),img:/^data:image\//.test(i.img)?i.img:""}));
-    if(!confirm("Replace your wardrobe with "+items.length+" items from this backup?"))return;
-    S={items,favs:(d.favs||[]).filter(o=>o&&Array.isArray(o.ids)).map(o=>({fid:String(o.fid||uid()),ids:o.ids.map(String)}))};
-    await save();draw();
-  }catch(x){alert("That file is not a valid StyleSync backup.")}
-  e.target.value="";
-};
+function createElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
 
-// ---- Start ----
-const fill=(id,arr,first)=>$(id).innerHTML=(first?`<option value="">${first}</option>`:"")+arr.map(v=>`<option>${v}</option>`).join("");
-fill("cat",CATS);fill("color",Object.keys(COL));fill("occ",OCC);fill("style",STY);fill("fc",CATS,"All categories");
-$("occs").innerHTML=OCC.map(o=>`<label><input type="checkbox" value="${o}"${o=="Casual"?" checked":""}> ${o}</label>`).join("");
-navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
-load().then(d=>{if(d&&Array.isArray(d.items))S={items:d.items,favs:d.favs||[]};draw()});
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+function getIcon(category) {
+  return ({Top:"👕",Bottom:"👖",Shoes:"👟",Outerwear:"🧥",Accessory:"🕶️"})[category] || "✦";
+}
+
+function navigate(page) {
+  document.querySelectorAll(".page").forEach(section => section.classList.toggle("active-page", section.id === page));
+  document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
+  $("currentPage").textContent = page.toUpperCase();
+  $("sidebar").classList.remove("open");
+}
+
+document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.go)));
+$("menuToggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+
+function openModal() { $("addModal").classList.remove("hidden"); $("itemName").focus(); }
+function closeModal() { $("addModal").classList.add("hidden"); $("itemForm").reset(); }
+$("openAdd").addEventListener("click", openModal);
+$("closeModal").addEventListener("click", closeModal);
+$("addModal").addEventListener("click", event => { if (event.target === $("addModal")) closeModal(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
+
+$("itemForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = $("itemName").value.trim();
+  const imageInput = $("itemImage").value.trim();
+  if (!name) return showToast("Please enter an item name.");
+  if (wardrobe.length >= 500) return showToast("Wardrobe limit reached.");
+  const image = imageInput ? safeImageURL(imageInput) : "";
+  if (imageInput && !image) return showToast("Please enter a valid HTTP or HTTPS image URL.");
+
+  const item = {
+    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    name,
+    category: $("itemCategory").value,
+    color: $("itemColor").value,
+    occasion: $("itemOccasion").value,
+    image,
+    createdAt: Date.now()
+  };
+  wardrobe.unshift(item);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobe));
+  } catch {
+    wardrobe.shift();
+    return showToast("Storage full. Remove some items and try again.");
+  }
+  closeModal();
+  renderAll();
+  showToast("Added to your wardrobe!");
+});
+
+function deleteItem(id) {
+  const item = wardrobe.find(entry => entry.id === id);
+  if (!item || !confirm(`Remove "${item.name}" from your wardrobe?`)) return;
+  wardrobe = wardrobe.filter(entry => entry.id !== id);
+  saveWardrobe();
+  showToast("Item removed.");
+}
+
+function addItemImage(container, item) {
+  if (!item.image) {
+    container.textContent = getIcon(item.category);
+    return;
+  }
+  const img = document.createElement("img");
+  img.src = item.image;
+  img.alt = item.name;
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => {
+    img.remove();
+    container.textContent = getIcon(item.category);
+  });
+  container.appendChild(img);
+}
+
+function createItemCard(item, deletable = true) {
+  const card = createElement("article", "item-card");
+  const imageContainer = createElement("div", "item-image");
+  addItemImage(imageContainer, item);
+  const info = createElement("div", "item-info");
+  info.appendChild(createElement("h3", "", item.name));
+  const meta = createElement("div", "item-meta");
+  meta.append(createElement("span", "", item.category), createElement("span", "", item.color));
+  info.appendChild(meta);
+  if (deletable) {
+    const remove = createElement("button", "delete-btn", "✕ Remove item");
+    remove.type = "button";
+    remove.addEventListener("click", () => deleteItem(item.id));
+    info.appendChild(remove);
+  }
+  card.append(imageContainer, info);
+  return card;
+}
+
+function renderWardrobe() {
+  const container = $("wardrobeItems");
+  const search = $("searchInput").value.toLowerCase().trim();
+  const category = $("categoryFilter").value;
+  container.replaceChildren();
+  const filtered = wardrobe.filter(item =>
+    (item.name.toLowerCase().includes(search) || item.color.toLowerCase().includes(search)) &&
+    (category === "all" || item.category === category)
+  );
+  if (!filtered.length) {
+    container.appendChild(createElement("div", "empty-state",
+      wardrobe.length ? "No matching items found." : "Your wardrobe is empty. Add your first clothing item!"));
+    return;
+  }
+  filtered.forEach(item => container.appendChild(createItemCard(item)));
+}
+$("searchInput").addEventListener("input", renderWardrobe);
+$("categoryFilter").addEventListener("change", renderWardrobe);
+
+function renderDashboard() {
+  $("totalCount").textContent = wardrobe.length;
+  $("topCount").textContent = wardrobe.filter(item => item.category === "Top").length;
+  $("bottomCount").textContent = wardrobe.filter(item => item.category === "Bottom").length;
+  $("outfitCount").textContent = outfitCount;
+  const recent = $("recentItems");
+  recent.replaceChildren();
+  if (!wardrobe.length) {
+    recent.appendChild(createElement("div", "empty-state", "Your wardrobe is waiting for its first piece. Add some clothes to get started."));
+    return;
+  }
+  wardrobe.slice(0, 4).forEach(item => recent.appendChild(createItemCard(item, false)));
+}
+
+function renderAll() { renderWardrobe(); renderDashboard(); }
+
+function shuffle(array) {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+const neutralColors = ["Black","White","Grey","Beige","Brown","Navy"];
+function colorScore(items) {
+  const colors = items.map(item => item.color);
+  const unique = [...new Set(colors)];
+  if (unique.length === 1) return 2;
+  let score = 0;
+  if (colors.some(color => neutralColors.includes(color))) score += 3;
+  if (unique.length <= 3) score += 2; else score -= 2;
+  const bold = ["Red","Orange","Yellow","Purple","Pink"];
+  if (colors.filter(color => bold.includes(color)).length > 2) score -= 3;
+  return score;
+}
+
+function matchesOccasion(item, occasion) {
+  return occasion === "Any" || item.occasion === "Any" || item.occasion === occasion;
+}
+
+function generateOutfit() {
+  if (wardrobe.length < 2) {
+    showToast("Add at least two clothing items first.");
+    navigate("wardrobe");
+    return;
+  }
+  const occasion = $("occasion").value;
+  const mood = $("styleMood").value;
+  const eligible = wardrobe.filter(item => matchesOccasion(item, occasion));
+  const tops = eligible.filter(item => item.category === "Top");
+  const bottoms = eligible.filter(item => item.category === "Bottom");
+  if (!tops.length || !bottoms.length) {
+    showToast("Add at least one top and one bottom for this occasion.");
+    return;
+  }
+  const shoes = eligible.filter(item => item.category === "Shoes");
+  const outerwear = eligible.filter(item => item.category === "Outerwear");
+  const accessories = eligible.filter(item => item.category === "Accessory");
+  let bestOutfit = null, bestScore = -Infinity;
+
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const selected = [shuffle(tops)[0], shuffle(bottoms)[0]];
+    if (shoes.length && Math.random() < .8) selected.push(shuffle(shoes)[0]);
+    if (outerwear.length && Math.random() < .4) selected.push(shuffle(outerwear)[0]);
+    if (accessories.length && Math.random() < .5) selected.push(shuffle(accessories)[0]);
+    let score = colorScore(selected);
+    if (new Set(selected.map(item => item.id)).size !== selected.length) score -= 10;
+    if (mood === "Minimal") {
+      score += selected.length === 2 ? 3 : 0;
+      score += selected.every(item => neutralColors.includes(item.color)) ? 4 : 0;
+    }
+    if (mood === "Bold") score += selected.filter(item => !neutralColors.includes(item.color)).length * 2;
+    if (mood === "Comfort") score += selected.length === 2 ? 4 : 0;
+    if (score > bestScore) { bestScore = score; bestOutfit = selected; }
+  }
+  displayOutfit(bestOutfit, occasion, mood);
+}
+
+function displayOutfit(items, occasion, mood) {
+  const container = $("outfitItems");
+  container.replaceChildren();
+  items.forEach(item => {
+    const piece = createElement("div", "outfit-piece");
+    const image = createElement("div", "item-image");
+    addItemImage(image, item);
+    const info = createElement("p");
+    info.appendChild(createElement("strong", "", item.name));
+    info.appendChild(document.createElement("br"));
+    info.appendChild(createElement("small", "", item.category));
+    piece.append(image, info);
+    container.appendChild(piece);
+  });
+  const titles = {Casual:"Your everyday look.",Formal:"Smart and sophisticated.",Party:"Ready for the spotlight.",Sport:"Move in style.",Any:"A fresh style combination."};
+  $("outfitTitle").textContent = titles[occasion] || "Your new look.";
+  $("outfitDescription").textContent = `${mood} style · ${occasion} occasion. This combination was selected from your wardrobe with colour coordination in mind.`;
+  $("regenerateBtn").classList.remove("hidden");
+  outfitCount++;
+  saveOutfitCount();
+  showToast("Your outfit is ready!");
+}
+
+$("generateBtn").addEventListener("click", generateOutfit);
+$("regenerateBtn").addEventListener("click", generateOutfit);
+renderAll();
+saveOutfitCount();
